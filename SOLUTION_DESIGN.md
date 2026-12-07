@@ -104,9 +104,18 @@ and fails open: no key or no package installed → silently falls back to the ra
 - **Try embeddings once there's messier, more paraphrased real data.** Synthetic tickets are
   fairly literal; real customer language is not. I'd re-run the embeddings-vs-TF-IDF comparison on
   a real sample before committing either way.
-- **Incremental indexing.** Today the index rebuilds from scratch per run; at real scale and with
-  a live ticket stream, I'd want to add new tickets to the index without refitting the whole
-  vectorizer each time.
+- **Incremental indexing.** Every processed ticket is now persisted (`ticket_store.py`) as an
+  open, unresolved entry in `tickets.json`, so the corpus grows with use rather than staying
+  frozen at the 40 seed tickets — but the TF-IDF index itself still refits from scratch on each
+  load rather than updating in place. At real scale and with a live ticket stream, I'd want true
+  incremental indexing instead.
+- **Write back the resolution.** A saved ticket has no `resolution_notes` until an agent actually
+  resolves it — there's no mechanism yet for closing that loop (agent marks it resolved, notes
+  get added, status flips from "open"). That's the natural next step once this is more than a
+  demo.
+- **Dedup before saving.** Right now every processed ticket is appended as-is, even if it's a
+  near-duplicate of something already on file. Worth checking similarity against the top match
+  before persisting, so the dataset doesn't fill up with redundant entries.
 - **Feedback loop.** Let agents mark "yes, this was actually the same issue" / "no, unrelated" on
   suggested matches, and feed that back into tuning the threshold and, eventually, into a ranking
   model.

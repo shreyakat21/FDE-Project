@@ -5,6 +5,10 @@ Usage:
     python match.py starter_kit/data/new_tickets_example.json
     python match.py starter_kit/data/new_tickets_example.json --summarize
     python match.py starter_kit/data/new_tickets_example.json --top-n 5 --threshold 0.3
+
+Every new ticket processed is appended to the historical dataset (as an open,
+unresolved ticket) so it's part of the searchable history from then on. Pass
+--no-save to skip this, e.g. when re-running the bundled example file for a demo.
 """
 from __future__ import annotations
 
@@ -13,6 +17,7 @@ import json
 
 from summarizer import summarize
 from ticket_matcher import DEFAULT_NO_MATCH_THRESHOLD, Match, TicketMatcher
+from ticket_store import append_new_ticket
 
 
 def load_new_tickets(path: str) -> list[dict]:
@@ -23,7 +28,7 @@ def load_new_tickets(path: str) -> list[dict]:
 
 def print_match(match: Match, rank: int, do_summarize: bool) -> None:
     t = match.ticket
-    print(f"  #{rank}  [{match.score:.2f}]  {t['ticket_id']}  {t['subject']}")
+    print(f"  #{rank}  [{match.score * 100:.0f}%]  {t['ticket_id']}  {t['subject']}")
     print(f"        category: {t.get('category', '—')}   tags: {', '.join(t.get('tags', []))}")
 
     summary = summarize(t) if do_summarize else None
@@ -41,6 +46,7 @@ def main() -> None:
     parser.add_argument("--top-n", type=int, default=3, help="Number of candidate matches to show.")
     parser.add_argument("--threshold", type=float, default=DEFAULT_NO_MATCH_THRESHOLD, help="Minimum cosine similarity to call something a 'strong' match.")
     parser.add_argument("--summarize", action="store_true", help="Use an LLM to condense each matched resolution into one line (requires ANTHROPIC_API_KEY).")
+    parser.add_argument("--no-save", action="store_true", help="Don't persist processed tickets into the historical dataset.")
     args = parser.parse_args()
 
     matcher = TicketMatcher.from_file(args.historical)
@@ -62,6 +68,10 @@ def main() -> None:
 
         for rank, match in enumerate(matches, start=1):
             print_match(match, rank, args.summarize)
+
+        if not args.no_save:
+            stored = append_new_ticket(new_ticket, args.historical)
+            print(f"  Saved as {stored['ticket_id']} in the historical dataset (status: open).\n")
 
     print("=" * 72)
 

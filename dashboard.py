@@ -17,6 +17,7 @@ import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).parent))
 from ticket_matcher import TicketMatcher
+from ticket_store import append_new_ticket
 
 st.set_page_config(page_title="Ticket Similarity Assistant", page_icon="🎫", layout="wide")
 
@@ -96,7 +97,14 @@ with col2:
                         tags = ", ".join(t.get("tags", []))
                         st.caption(f"category: {t.get('category', '—')}  |  tags: {tags}")
                     with score_col:
-                        st.metric("score", f"{m.score:.2f}")
+                        st.metric("score", f"{m.score * 100:.0f}%")
                     st.write(t.get("resolution_notes", "(no resolution on file)"))
+
+            stored = append_new_ticket(new_ticket, HISTORICAL_PATH)
+            get_matcher.clear()  # so the next search includes this ticket in the corpus
+            st.caption(
+                f"Saved as **{stored['ticket_id']}** in the historical dataset (status: open) "
+                "— it'll show up as a candidate match for future tickets."
+            )
     else:
         st.info("Enter a ticket (or pick an example from the sidebar) and click **Find similar tickets**.")
