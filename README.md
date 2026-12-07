@@ -1,0 +1,83 @@
+# Support Ticket Similarity Assistant
+
+Given a new support ticket, finds the most similar past tickets and shows how each was resolved,
+so an agent doesn't have to re-solve something Solari has already answered.
+
+See [`SOLUTION_DESIGN.md`](SOLUTION_DESIGN.md) for the problem restatement, assumptions,
+architecture, and trade-offs.
+
+## Setup
+
+```powershell
+pip install -r requirements.txt
+```
+
+Requires Python 3.10+. Only dependencies are `scikit-learn` and `numpy`.
+
+## Run it
+
+```powershell
+python match.py starter_kit/data/new_tickets_example.json
+```
+
+This runs all four example new tickets (including the deliberate "no good historical match"
+Snowflake case) against the 40-ticket historical dataset and prints the top-3 candidate matches
+for each, with similarity score, category/tags, and the resolution notes.
+
+Options:
+
+```powershell
+# Show more/fewer candidates
+python match.py starter_kit/data/new_tickets_example.json --top-n 5
+
+# Adjust the "no strong match" cutoff (default 0.45, cosine similarity)
+python match.py starter_kit/data/new_tickets_example.json --threshold 0.3
+
+# Use a different historical dataset
+python match.py starter_kit/data/new_tickets_example.json --historical path/to/other.json
+
+# Bonus: condense each matched resolution into a one-line AI summary
+# (requires `pip install anthropic` and an ANTHROPIC_API_KEY env var;
+# silently falls back to the raw resolution text if either is missing)
+python match.py starter_kit/data/new_tickets_example.json --summarize
+```
+
+Input format for new tickets (one or many) — see `starter_kit/data/new_tickets_example.json`:
+
+```json
+{"new_tickets": [{"ticket_id": "NT-1", "subject": "...", "description": "..."}]}
+```
+
+## How it works, briefly
+
+- Historical tickets are embedded with TF-IDF over `subject + description`.
+- A new ticket is vectorized against that same vocabulary and ranked by cosine similarity.
+- Matches below the similarity threshold are flagged as "no strong match" rather than silently
+  shown as if they were confident answers.
+- `ticket_matcher.py` holds the matching logic; `match.py` is the CLI; `summarizer.py` is the
+  optional bonus LLM summarizer.
+
+## What's not handled / known limitations
+
+- **No real ticketing-system integration.** This reads flat JSON files. A production version
+  would plug into Zendesk/Intercom/whatever Solari uses.
+- **No persistence across runs.** The TF-IDF index is rebuilt in memory every time you run
+  `match.py`. Fine at today's (and next year's assumed) data volume; would need an incremental
+  index at much larger scale or with a live ticket stream.
+- **Threshold is calibrated on only 4 example tickets**, not a labeled validation set. It's a
+  reasonable starting point, not a tuned production value — see `SOLUTION_DESIGN.md` for how I'd
+  validate it properly with more data.
+- **No handling for near-duplicate or paraphrased historical tickets** (e.g. two historical
+  tickets about the exact same bug, worded differently) — they'd currently just show up as
+  separate, possibly redundant, results.
+- **English-only, and assumes reasonably clean input text.** No spelling-correction, translation,
+  or HTML/signature stripping.
+- **`--summarize` is best-effort.** It degrades to plain resolution text if no API key/package is
+  present, and on any API error — it's additive, never required for the core flow to work.
+
+## Testing
+
+Manually verified end-to-end against all four tickets in `starter_kit/data/new_tickets_example.json`:
+three resolve to a clear single best match (password reset, blank revenue chart, duplicate
+charge), and the Snowflake integration ticket correctly falls below the no-match threshold while
+still showing its closest (low-confidence) candidates.
