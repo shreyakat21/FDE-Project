@@ -4,14 +4,26 @@ Given a new support ticket, finds the most similar past tickets and shows how ea
 so an agent doesn't have to re-solve something Solari has already answered.
 
 **Live demo (GitHub Pages, static, runs entirely in your browser):**
-[shreyakat21.github.io/FDE-Project](https://shreyakat21.github.io/FDE-Project/) _(enable Pages
-once — see [GitHub Pages version](#github-pages-version-static-no-backend) below)_
+[shreyakat21.github.io/FDE-Project](https://shreyakat21.github.io/FDE-Project/) — live and
+verified working (see [Option A](#option-a-github-pages-version-static-no-install-runs-in-your-browser) below for how it's built and deployed)
 
 **Live demo (full Python app, Streamlit Community Cloud):** _not yet deployed — see
 [Deploying](#deploying-the-full-python-dashboard) below to set this up._
 
-See [`SOLUTION_DESIGN.md`](SOLUTION_DESIGN.md) for the problem restatement, assumptions,
-architecture, and trade-offs this build is judged on.
+## Project docs
+
+| Doc | What's in it | Required by the case study? |
+|---|---|---|
+| **README.md** (this file) | What this is, how to run it, known limitations | Yes |
+| [`SOLUTION_DESIGN.md`](SOLUTION_DESIGN.md) | Problem restated, assumptions, approach, trade-offs, what I'd do with more time — the doc this build is judged on | **Yes** |
+| [`REQUIREMENTS.md`](REQUIREMENTS.md) | The brief's ask formalized into explicit functional/non-functional requirements, traced to what was and wasn't built | No — supplementary |
+| [`ARCHITECTURE.md`](ARCHITECTURE.md) | System diagram, component responsibilities, data model, request flow, the two deployment topologies | No — supplementary |
+| [`case-study-brief.md`](case-study-brief.md) | The original assignment, unedited | N/A (reference) |
+
+`SOLUTION_DESIGN.md` is still the primary deliverable the case study actually asks for; the other
+two exist because writing down the requirements and architecture explicitly is something I'd
+actually do on a real engagement, and it's a more useful artifact than just more prose in this
+README.
 
 ## What this application actually does
 
@@ -44,10 +56,12 @@ Concretely, end to end:
    assistant's corpus grows every time it's used instead of staying frozen at the 40 seed tickets
    — the next similar ticket that comes in can match against it too.
 
-There are two ways to use it: a **Streamlit web dashboard** (type or pick a ticket, click a
-button, see results visually — the one meant for a live demo) and a **command-line tool** (batch-
-process a JSON file of tickets, useful for scripting or for the optional AI bonus feature). Both
-share the exact same matching code underneath, so there's one source of truth for the logic.
+There are three ways to use it: a **static GitHub Pages site** (zero install, runs in any
+browser), a **Streamlit web dashboard** (the full Python app, same logic plus a shared-file
+"database"), and a **command-line tool** (batch-process a JSON file of tickets, useful for
+scripting or for the optional AI bonus feature). The Streamlit dashboard and CLI share the exact
+same Python matching code; the GitHub Pages site is a verified-equivalent JavaScript port (see
+`ARCHITECTURE.md` for why there are two implementations instead of one).
 
 ## Tech stack
 
@@ -99,7 +113,7 @@ Two differences from the Python version, both because a static page has no backe
   visitors. Use the sidebar's **Clear tickets I've added** button to reset it.
 - Everything else (ranking logic, thresholds, UI) behaves the same as the Python dashboard.
 
-#### Enabling GitHub Pages (one-time)
+#### Enabling GitHub Pages (one-time; already done for this repo — steps below if you fork it)
 
 1. On GitHub, go to this repo's **Settings → Pages**.
 2. Under **Build and deployment → Source**, choose **Deploy from a branch**.
