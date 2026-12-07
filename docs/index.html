@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Support Ticket Similarity Assistant</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <h2>Settings</h2>
+
+      <label class="field">
+        <span>Candidates to show: <strong id="topNValue">3</strong></span>
+        <input type="range" id="topN" min="1" max="10" value="3" step="1">
+      </label>
+
+      <label class="field">
+        <span>No-match threshold: <strong id="thresholdValue">45%</strong></span>
+        <input type="range" id="threshold" min="0" max="100" value="45" step="1">
+      </label>
+      <p class="hint">Below this similarity score, the top match is flagged as low-confidence.</p>
+
+      <hr>
+
+      <h3>Load an example</h3>
+      <select id="exampleSelect">
+        <option value="-1">(none)</option>
+      </select>
+
+      <hr>
+
+      <button id="resetBtn" class="secondary">Clear tickets I've added</button>
+      <p class="hint" id="corpusCount"></p>
+    </aside>
+
+    <main class="content">
+      <h1>🎫 Support Ticket Similarity Assistant</h1>
+      <p class="subtitle">
+        Searches the historical ticket archive for the closest matches to a new one, using
+        TF-IDF + cosine similarity over subject + description — running entirely in your browser.
+      </p>
+
+      <div class="columns">
+        <section class="input-panel">
+          <label class="field">
+            <span>New ticket subject</span>
+            <input type="text" id="subjectInput" placeholder="e.g. Chart shows nothing for the revenue tab">
+          </label>
+          <label class="field">
+            <span>New ticket description</span>
+            <textarea id="descriptionInput" rows="6" placeholder="Describe what the customer is reporting..."></textarea>
+          </label>
+          <button id="findBtn" class="primary">Find similar tickets</button>
+        </section>
+
+        <section class="results-panel">
+          <h2>Results</h2>
+          <div id="resultsArea">
+            <p class="hint">Enter a ticket (or pick an example from the sidebar) and click <strong>Find similar tickets</strong>.</p>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script src="matcher.js"></script>
+  <script src="ticketStore.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

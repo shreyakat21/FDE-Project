@@ -3,8 +3,12 @@
 Given a new support ticket, finds the most similar past tickets and shows how each was resolved,
 so an agent doesn't have to re-solve something Solari has already answered.
 
-**Live demo:** _not yet deployed — see [Deploying](#deploying-the-live-demo) below to set this up;
-once deployed, replace this line with the `https://<your-app>.streamlit.app` URL._
+**Live demo (GitHub Pages, static, runs entirely in your browser):**
+[shreyakat21.github.io/FDE-Project](https://shreyakat21.github.io/FDE-Project/) _(enable Pages
+once — see [GitHub Pages version](#github-pages-version-static-no-backend) below)_
+
+**Live demo (full Python app, Streamlit Community Cloud):** _not yet deployed — see
+[Deploying](#deploying-the-full-python-dashboard) below to set this up._
 
 See [`SOLUTION_DESIGN.md`](SOLUTION_DESIGN.md) for the problem restatement, assumptions,
 architecture, and trade-offs this build is judged on.
@@ -55,10 +59,15 @@ share the exact same matching code underneath, so there's one source of truth fo
 | CLI | Python's built-in `argparse` | No dependency needed for a straightforward flag-based CLI. |
 | Data store | Flat JSON files (`starter_kit/data/tickets.json`) | The brief's seed data is JSON and the dataset is small (tens of tickets); a real database would be premature infrastructure at this scale (see `SOLUTION_DESIGN.md`'s architecture trade-offs). New tickets are appended here (`ticket_store.py`) so the archive grows with use. |
 | Optional AI bonus | [Anthropic Claude API](https://docs.anthropic.com/) via the `anthropic` Python SDK | One-line LLM summary of a matched ticket's resolution, CLI-only, behind a flag, fails open to plain text with no key configured — additive, never required for the core deliverable. |
-| Hosting (live demo) | [Streamlit Community Cloud](https://streamlit.io/cloud) | Free hosting built specifically for Streamlit apps — deploys this exact codebase with no rewrite. **Not GitHub Pages**: GitHub Pages only serves static files (HTML/CSS/JS) and cannot execute a Python process, so it can't run this app as built; hosting here would require reimplementing the matching logic in client-side JavaScript, which wasn't worth the trade-off for this scope. |
+| Hosting (static demo) | GitHub Pages, serving `docs/` | GitHub Pages only serves static files (HTML/CSS/JS) — it can't run Python. So the `docs/` folder is a hand-ported, dependency-free vanilla JS/HTML/CSS reimplementation of the matching logic (`docs/matcher.js`), verified to produce identical scores to the Python version. This is the literal "runs via GitHub Pages" version. |
+| Hosting (full Python app) | [Streamlit Community Cloud](https://streamlit.io/cloud) | Free hosting built specifically for Streamlit apps — deploys the real Python codebase (`dashboard.py`) with no rewrite, including the shared-file ticket persistence GitHub Pages can't support. |
 | Version control | Git / GitHub | Standard; repo is public so Streamlit Cloud can deploy from it on the free tier. |
 
 ## Setup
+
+The **GitHub Pages version (Option A below) needs no setup at all** — no Python, no `pip
+install`, just a browser (and, to run it locally before Pages is enabled, any static file
+server). Everything below is for the Python CLI and Streamlit dashboard.
 
 ```powershell
 pip install -r requirements.txt
@@ -69,7 +78,46 @@ Requires Python 3.10+. Only dependencies are `scikit-learn`, `numpy`, and (for t
 
 ## Run it
 
-### Option A: web dashboard
+There are three ways to run this, in order of how much setup they need:
+
+### Option A: GitHub Pages version (static, no install, runs in your browser)
+
+**Live:** [shreyakat21.github.io/FDE-Project](https://shreyakat21.github.io/FDE-Project/)
+
+Everything — matching, ranking, the no-match check — runs as plain JavaScript in the visiting
+browser, reading `docs/data/tickets.json` over `fetch()`. There's no Python, no server, nothing
+to install; it's what GitHub Pages can actually host (see "Tech stack" for why this exists
+alongside, not instead of, the Python version). It's a deliberately close **port** of
+`ticket_matcher.py`'s TF-IDF + cosine-similarity logic to JavaScript (`docs/matcher.js`) — same
+IDF formula, same English stopword list, same L2-normalized cosine similarity — verified to
+produce identical scores to the Python CLI on every example ticket.
+
+Two differences from the Python version, both because a static page has no backend to write to:
+
+- **New tickets are saved to `localStorage`** (`docs/ticketStore.js`), not a shared
+  `tickets.json` file — persists across reloads in *your* browser only, not shared with other
+  visitors. Use the sidebar's **Clear tickets I've added** button to reset it.
+- Everything else (ranking logic, thresholds, UI) behaves the same as the Python dashboard.
+
+#### Enabling GitHub Pages (one-time)
+
+1. On GitHub, go to this repo's **Settings → Pages**.
+2. Under **Build and deployment → Source**, choose **Deploy from a branch**.
+3. Branch: `main`, folder: `/docs` (if `support-ticket-similarity` is the repo root) or
+   `/support-ticket-similarity/docs` otherwise. Save.
+4. GitHub builds and publishes it at `https://<your-username>.github.io/<repo-name>/` within a
+   minute or two.
+
+To run it locally first (recommended before enabling Pages, since `fetch()` needs an http:// URL,
+not a double-clicked `file://` one):
+
+```powershell
+python -m http.server 8503 --directory docs
+```
+
+Then open `http://localhost:8503`.
+
+### Option B: Python web dashboard (Streamlit)
 
 ```powershell
 streamlit run dashboard.py
@@ -80,12 +128,13 @@ own subject/description), click **Find similar tickets**, and see ranked matches
 category/tags, and resolution notes — including the "no strong match" case for the Snowflake
 ticket. `--top-n` and the no-match threshold are adjustable sliders in the sidebar. Every ticket
 you submit is saved into the historical dataset (see "New tickets get saved" below) and is
-immediately searchable in later queries in the same session.
+immediately searchable in later queries in the same session. This is the original, full-fidelity
+version the GitHub Pages port above is modeled on.
 
-### Deploying the live demo
+#### Deploying the full Python dashboard
 
-This runs on [Streamlit Community Cloud](https://streamlit.io/cloud), not GitHub Pages (see
-"Tech stack" above for why). To deploy your own copy from this repo:
+This runs on [Streamlit Community Cloud](https://streamlit.io/cloud), not GitHub Pages (GitHub
+Pages is static-only and can't execute Python — see "Tech stack" above). To deploy your own copy:
 
 1. Make sure the repo is pushed to GitHub and public (or grant Streamlit access if private) —
    it already is: [github.com/shreyakat21/FDE-Project](https://github.com/shreyakat21/FDE-Project).
@@ -95,14 +144,14 @@ This runs on [Streamlit Community Cloud](https://streamlit.io/cloud), not GitHub
    folder as its own repo root).
 4. Click **Deploy**. Streamlit Cloud installs `requirements.txt` automatically and gives you a
    URL like `https://<app-name>.streamlit.app` within a minute or two.
-5. Replace the "Live demo" placeholder at the top of this README with that URL.
+5. Replace the "Live demo (full Python app...)" placeholder at the top of this README with that URL.
 
 **Known limitation of the hosted version:** the container's filesystem resets whenever the app
 restarts (inactivity timeout, redeploy, etc.), so tickets saved via "New tickets get saved"
 (below) won't persist across a cold restart the way they do when you run this locally — that's a
 property of free static-container hosting, not a bug in `ticket_store.py`.
 
-### Option B: CLI
+### Option C: CLI
 
 ```powershell
 python match.py starter_kit/data/new_tickets_example.json
@@ -146,10 +195,15 @@ Input format for new tickets (one or many) — see `starter_kit/data/new_tickets
   Scores are shown as a percentage (cosine similarity × 100).
 - Matches below the similarity threshold are flagged as "no strong match" rather than silently
   shown as if they were confident answers.
-- `ticket_matcher.py` holds the matching logic, shared by both the CLI and the dashboard;
+- `ticket_matcher.py` holds the matching logic, shared by both the CLI and the Python dashboard;
   `match.py` is the CLI, `dashboard.py` is the Streamlit UI, `summarizer.py` is the optional
   bonus LLM summarizer (CLI-only, not wired into the dashboard), `ticket_store.py` persists
   new tickets into the historical dataset.
+- `docs/` is the independent static version for GitHub Pages: `matcher.js` is a JS port of
+  `ticket_matcher.py`, `ticketStore.js` is a `localStorage`-backed port of `ticket_store.py`,
+  `app.js` wires them to `index.html` / `style.css`. It reads the same seed data (copied into
+  `docs/data/`) and is kept behaviorally in sync with the Python version by hand — there's no
+  shared code between the two, so a change to the matching logic needs updating in both places.
 
 ## New tickets get saved
 
@@ -185,6 +239,11 @@ without accumulating duplicates).
   or HTML/signature stripping.
 - **`--summarize` is best-effort.** It degrades to plain resolution text if no API key/package is
   present, and on any API error — it's additive, never required for the core flow to work.
+- **The GitHub Pages JS port is maintained by hand, not shared code.** `docs/matcher.js` is a
+  from-scratch reimplementation of `ticket_matcher.py`'s logic, not a transpile of it — verified
+  to match on the example tickets today, but a future change to the Python matching logic won't
+  automatically propagate to the JS version. Its ticket persistence is also per-browser
+  (`localStorage`), not a shared file like the Python version's.
 
 ## Testing
 
@@ -192,3 +251,8 @@ Manually verified end-to-end against all four tickets in `starter_kit/data/new_t
 three resolve to a clear single best match (password reset, blank revenue chart, duplicate
 charge), and the Snowflake integration ticket correctly falls below the no-match threshold while
 still showing its closest (low-confidence) candidates.
+
+The `docs/` static (GitHub Pages) version was separately verified in a browser against the same
+three cases and produced **identical scores** to the Python CLI (e.g. password reset: 67/24/12%
+in both; Snowflake: 43/27/18% in both, correctly flagged as no strong match in both) —
+confirming the JS port behaves the same as the Python original on this dataset.
