@@ -12,9 +12,23 @@ architecture, and trade-offs.
 pip install -r requirements.txt
 ```
 
-Requires Python 3.10+. Only dependencies are `scikit-learn` and `numpy`.
+Requires Python 3.10+. Only dependencies are `scikit-learn`, `numpy`, and (for the dashboard)
+`streamlit`.
 
 ## Run it
+
+### Option A: web dashboard
+
+```powershell
+streamlit run dashboard.py
+```
+
+Opens an interactive page in your browser: pick one of the four example tickets (or type your
+own subject/description), click **Find similar tickets**, and see ranked matches with scores,
+category/tags, and resolution notes — including the "no strong match" case for the Snowflake
+ticket. `--top-n` and the no-match threshold are adjustable sliders in the sidebar.
+
+### Option B: CLI
 
 ```powershell
 python match.py starter_kit/data/new_tickets_example.json
@@ -54,8 +68,9 @@ Input format for new tickets (one or many) — see `starter_kit/data/new_tickets
 - A new ticket is vectorized against that same vocabulary and ranked by cosine similarity.
 - Matches below the similarity threshold are flagged as "no strong match" rather than silently
   shown as if they were confident answers.
-- `ticket_matcher.py` holds the matching logic; `match.py` is the CLI; `summarizer.py` is the
-  optional bonus LLM summarizer.
+- `ticket_matcher.py` holds the matching logic, shared by both the CLI and the dashboard;
+  `match.py` is the CLI, `dashboard.py` is the Streamlit UI, `summarizer.py` is the optional
+  bonus LLM summarizer (CLI-only, not wired into the dashboard).
 
 ## What's not handled / known limitations
 
